@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel Admin – SAAP CEI</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --azul:       #1565c0;
+  --azul2:      #1976d2;
+  --azul-claro: #e3f2fd;
+  --azul-medio: #bbdefb;
+  --borda:      #c5d8f0;
+  --texto:      #1a2433;
+  --muted:      #5a6f88;
+  --bg:         #f0f6ff;
+  --branco:     #ffffff;
+  --erro:       #c0392b;
+}
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--texto); min-height: 100vh; }
+
+header { background: var(--azul); color: #fff; padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(21,101,192,.25); }
+header h1 { font-size: 17px; font-weight: 600; }
+header p  { font-size: 12px; opacity: .8; margin-top: 2px; }
+.badge { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3); padding: 5px 14px; border-radius: 100px; font-size: 12px; }
+
+.container { max-width: 960px; margin: 0 auto; padding: 28px 16px 60px; }
+
+.tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--branco); border: 1px solid var(--borda); border-radius: 10px; padding: 4px; }
+.tab { flex: 1; padding: 9px; text-align: center; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--muted); border: none; background: transparent; transition: all .2s; font-family: 'DM Sans', sans-serif; }
+.tab.active { background: var(--azul); color: #fff; }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+.card { background: var(--branco); border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; margin-bottom: 20px; }
+.card-header { background: var(--azul-claro); border-bottom: 1px solid var(--borda); padding: 13px 20px; font-size: 14px; font-weight: 600; color: var(--azul); }
+.card-body { padding: 20px; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.fg { display: flex; flex-direction: column; gap: 5px; }
+.fg.full { grid-column: 1 / -1; }
+.fg label { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+.fg label span { color: var(--erro); }
+.fg input, .fg select, .fg textarea {
+  padding: 9px 12px; border: 1px solid var(--borda); border-radius: 8px;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--texto); background: #fff;
+}
+.fg input:focus, .fg select:focus, .fg textarea:focus {
+  outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px rgba(21,101,192,.12);
+}
+.fg textarea { resize: vertical; min-height: 100px; line-height: 1.6; font-size: 13px; }
+.fg small { font-size: 11px; color: var(--muted); }
+
+/* Alunos */
+.aluno-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.aluno-row input { flex: 1; padding: 8px 12px; border: 1px solid var(--borda); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; }
+.aluno-row input:focus { outline: none; border-color: var(--azul); }
+.btn-rem { background: none; border: 1px solid #ddd; border-radius: 6px; width: 30px; height: 32px; cursor: pointer; font-size: 13px; color: #999; flex-shrink: 0; font-family: 'DM Sans', sans-serif; }
+.btn-rem:hover { background: #fee; border-color: var(--erro); color: var(--erro); }
+.btn-add-aluno { background: var(--azul-claro); border: 1px dashed var(--azul); border-radius: 8px; padding: 8px; width: 100%; font-size: 13px; color: var(--azul); font-weight: 500; cursor: pointer; margin-top: 4px; font-family: 'DM Sans', sans-serif; }
+.btn-add-aluno:hover { background: var(--azul-medio); }
+
+.alunos-count { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+.btn-primary   { background: var(--azul); color: #fff; border: none; border-radius: 9px; padding: 11px 24px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .2s; }
+.btn-primary:hover { background: var(--azul2); }
+.btn-secondary { background: #fff; color: var(--azul); border: 1px solid var(--azul); border-radius: 9px; padding: 9px 18px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; }
+.btn-secondary:hover { background: var(--azul-claro); }
+.btn-danger    { background: #fee; color: var(--erro); border: 1px solid #fcc; border-radius: 7px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+
+/* Modal importar */
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200; align-items: center; justify-content: center; }
+.modal-bg.show { display: flex; }
+.modal { background: #fff; border-radius: 14px; padding: 24px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,.2); }
+.modal h2 { font-size: 16px; font-weight: 600; margin-bottom: 6px; color: var(--azul); }
+.modal p  { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+.modal textarea { width: 100%; min-height: 160px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; resize: vertical; line-height: 1.7; }
+.modal textarea:focus { outline: none; border-color: var(--azul); }
+.modal-acoes { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+
+/* Modal respostas */
+#modal-resp .modal { max-width: 620px; }
+#modal-resp h2 { font-size: 15px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th { background: var(--azul2); color: #fff; padding: 9px 12px; text-align: left; font-weight: 500; white-space: nowrap; }
+tbody tr { border-bottom: 1px solid #e8f0fb; }
+tbody tr:hover { background: var(--azul-claro); }
+td { padding: 8px 12px; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 100px; font-size: 11px; font-weight: 500; }
+.pv { background: #d4edda; color: #155724; }
+.pa { background: #d1ecf1; color: #0c5460; }
+.pl { background: #fff3cd; color: #856404; }
+.pr { background: #f8d7da; color: #721c24; }
+.pc { background: #e8e8e8; color: #444; }
+
+/* Lista formularios */
+.form-item { background: var(--branco); border: 1px solid var(--borda); border-radius: 10px; padding: 16px 18px; margin-bottom: 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.form-item .info h3 { font-size: 14px; font-weight: 600; }
+.form-item .info p  { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.form-item .acoes   { display: flex; gap: 8px; flex-shrink: 0; flex-wrap: wrap; align-items: center; }
+.status-badge { display: inline-block; padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 500; margin-top: 6px; }
+.status-aguardando { background: #fff3cd; color: #856404; }
+.status-respondido  { background: #d4edda; color: #155724; }
+
+.link-box { background: var(--azul-claro); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.link-box span { font-size: 11px; color: var(--azul); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-copy { background: var(--azul); color: #fff; border: none; border-radius: 6px; padding: 5px 12px; font-size: 12px; cursor: pointer; white-space: nowrap; font-family: 'DM Sans', sans-serif; }
+
+.vazio { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 14px; }
+
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: #1a2433; color: #fff; padding: 11px 22px; border-radius: 100px; font-size: 13px; transition: transform .35s cubic-bezier(.34,1.56,.64,1); z-index: 999; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.ok  { background: var(--azul); }
+.toast.err { background: var(--erro); }
+
+.sep { height: 1px; background: var(--borda); margin: 16px 0; }
+
+@media(max-width:600px){ .form-grid { grid-template-columns: 1fr; } .form-item { flex-direction: column; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>SAAP – Painel do Coordenador</h1>
+    <p>CEI Maria Alzeni Sousa Saturnino</p>
+  </div>
+  <div class="badge">Francisco</div>
+</header>
+
+<div class="container">
+
+  <div class="tabs">
+    <button class="tab active" onclick="mudarTab('criar')">Criar Formulario</button>
+    <button class="tab" onclick="mudarTab('formularios')">Meus Formularios</button>
+  </div>
+
+  <!-- ABA CRIAR -->
+  <div class="tab-content active" id="tab-criar">
+    <div class="card">
+      <div class="card-header">Novo Formulario de Instrumental</div>
+      <div class="card-body">
+        <div class="form-grid">
+
+          <div class="fg">
+            <label>Ano Letivo <span>*</span></label>
+            <select id="c-ano">
+              <option>2026</option>
+              <option>2025</option>
+            </select>
+          </div>
+
+          <div class="fg">
+            <label>Bimestre <span>*</span></label>
+            <select id="c-bim">
+              <option value="1">1 Bimestre</option>
+              <option value="2">2 Bimestre</option>
+              <option value="3">3 Bimestre</option>
+              <option value="4">4 Bimestre</option>
+            </select>
+          </div>
+
+          <div class="fg">
+            <label>Turma <span>*</span></label>
+            <select id="c-turma">
+              <option value="">Selecione a turma</option>
+              <option value="INFANTIL II">INFANTIL II</option>
+              <option value="INFANTIL III">INFANTIL III</option>
+              <option value="INFANTIL IV">INFANTIL IV</option>
+            </select>
+          </div>
+
+          <div class="fg">
+            <label>Professora <span>*</span></label>
+            <select id="c-professora">
+              <option value="">Selecione a professora</option>
+              <option value="ELANE">ELANE</option>
+              <option value="ALINE">ALINE</option>
+              <option value="FATINHA">FATINHA</option>
+              <option value="DESTERRO">DESTERRO</option>
+            </select>
+          </div>
+
+        </div>
+
+        <div class="sep"></div>
+
+        <!-- Importar lista -->
+        <div style="margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--texto);">Alunos da Turma <span style="color:var(--erro)">*</span></div>
+            <div class="alunos-count" id="alunos-count">0 alunos adicionados</div>
+          </div>
+          <button class="btn-secondary" onclick="abrirModalImportar()">Colar lista de alunos</button>
+        </div>
+
+        <div id="lista-alunos"></div>
+        <button class="btn-add-aluno" onclick="adicionarAluno()">+ Adicionar aluno manualmente</button>
+
+        <div style="margin-top:20px;display:flex;justify-content:flex-end;">
+          <button class="btn-primary" onclick="criarFormulario()">Criar e gerar link</button>
+        </div>
+      </div>
+    </div>
+    <div id="link-criado"></div>
+  </div>
+
+  <!-- ABA FORMULARIOS -->
+  <div class="tab-content" id="tab-formularios">
+    <div id="lista-forms"><div class="vazio">Carregando...</div></div>
+  </div>
+
+</div>
+
+<!-- Modal importar lista -->
+<div class="modal-bg" id="modal-import">
+  <div class="modal">
+    <h2>Colar lista de alunos</h2>
+    <p>Cole os nomes abaixo, um por linha. Pode copiar direto de um documento ou Excel.</p>
+    <textarea id="txt-import" placeholder="ALUNO 01&#10;ALUNO 02&#10;ALUNO 03&#10;..."></textarea>
+    <div class="modal-acoes">
+      <button class="btn-secondary" onclick="fecharModalImport()">Cancelar</button>
+      <button class="btn-primary" onclick="processarImport()">Importar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal respostas -->
+<div class="modal-bg" id="modal-resp">
+  <div class="modal">
+    <h2 id="modal-titulo">Respostas</h2>
+    <div id="modal-corpo"></div>
+    <div class="modal-acoes">
+      <button class="btn-secondary" onclick="fecharModalResp()">Fechar</button>
+      <button class="btn-primary" onclick="exportarCSV()">Exportar CSV</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyCjSrI1XILFdg7wsoxyDaI1sRTXlHUESz0",
+  authDomain: "looksmaxing-aa032.firebaseapp.com",
+  databaseURL: "https://looksmaxing-aa032-default-rtdb.firebaseio.com",
+  projectId: "looksmaxing-aa032",
+  storageBucket: "looksmaxing-aa032.firebasestorage.app",
+  messagingSenderId: "969293165472",
+  appId: "1:969293165472:web:b4eb32cf0a9056832f6ac5"
+});
+const db = firebase.database();
+
+const BASE_URL = window.location.origin + window.location.pathname.replace('painel.html','') + 'formulario.html';
+
+let alunosCount = 0;
+let respostasAtuais = null;
+
+// ── Tabs ──────────────────────────────────────────────────────
+function mudarTab(nome) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['criar','formularios'][i] === nome));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-'+nome).classList.add('active');
+  if (nome === 'formularios') carregarFormularios();
+}
+
+// ── Alunos ────────────────────────────────────────────────────
+function adicionarAluno(nome='') {
+  const div = document.createElement('div');
+  div.className = 'aluno-row';
+  const idx = alunosCount++;
+  div.id = 'al-'+idx;
+  div.innerHTML = `
+    <input type="text" placeholder="Nome completo do aluno" value="${nome}" id="nom-${idx}" oninput="atualizarContagem()">
+    <button class="btn-rem" onclick="this.parentElement.remove();atualizarContagem()">x</button>`;
+  document.getElementById('lista-alunos').appendChild(div);
+  atualizarContagem();
+}
+
+function atualizarContagem() {
+  const total = document.querySelectorAll('.aluno-row input').length;
+  document.getElementById('alunos-count').textContent = total + ' aluno' + (total !== 1 ? 's' : '') + ' adicionado' + (total !== 1 ? 's' : '');
+}
+
+// ── Modal importar ────────────────────────────────────────────
+function abrirModalImportar() {
+  document.getElementById('txt-import').value = '';
+  document.getElementById('modal-import').classList.add('show');
+  setTimeout(() => document.getElementById('txt-import').focus(), 100);
+}
+
+function fecharModalImport() {
+  document.getElementById('modal-import').classList.remove('show');
+}
+
+function processarImport() {
+  const raw = document.getElementById('txt-import').value;
+  const nomes = raw.split('\n')
+    .map(l => l.trim().toUpperCase())
+    .filter(l => l.length > 0);
+
+  if (nomes.length === 0) { toast('Nenhum nome encontrado!', 'err'); return; }
+
+  document.getElementById('lista-alunos').innerHTML = '';
+  alunosCount = 0;
+  nomes.forEach(n => adicionarAluno(n));
+  fecharModalImport();
+  toast(nomes.length + ' alunos importados!', 'ok');
+}
+
+// ── Criar formulario ──────────────────────────────────────────
+async function criarFormulario() {
+  const ano        = document.getElementById('c-ano').value;
+  const bim        = document.getElementById('c-bim').value;
+  const turma      = document.getElementById('c-turma').value;
+  const professora = document.getElementById('c-professora').value;
+
+  if (!turma)      { toast('Selecione a turma!', 'err'); return; }
+  if (!professora) { toast('Selecione a professora!', 'err'); return; }
+
+  const alunos = [];
+  document.querySelectorAll('.aluno-row input').forEach(inp => {
+    const nome = inp.value.trim();
+    if (nome) alunos.push(nome);
+  });
+  if (alunos.length === 0) { toast('Adicione pelo menos um aluno!', 'err'); return; }
+
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  await db.ref('formularios/'+id).set({
+    id, ano, bimestre: bim, turma, professora, alunos,
+    criadoEm: new Date().toISOString(),
+    status: 'aguardando',
+    resposta: null,
+  });
+
+  toast('Formulario criado!', 'ok');
+
+  // Limpar form
+  document.getElementById('c-turma').value = '';
+  document.getElementById('c-professora').value = '';
+  document.getElementById('lista-alunos').innerHTML = '';
+  alunosCount = 0;
+  atualizarContagem();
+
+  // Mostrar link
+  const link = `${BASE_URL}?id=${id}`;
+  const div = document.createElement('div');
+  div.className = 'card';
+  div.style.borderColor = '#1565c0';
+  div.innerHTML = `
+    <div class="card-header" style="background:#bbdefb;color:#1565c0;">Formulario criado! Copie o link abaixo</div>
+    <div class="card-body">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">Mande para <strong>${professora}</strong> – Turma: <strong>${turma}</strong></p>
+      <div class="link-box">
+        <span id="lk-${id}">${link}</span>
+        <button class="btn-copy" onclick="copiar('lk-${id}')">Copiar</button>
+      </div>
+    </div>`;
+  const cont = document.getElementById('link-criado');
+  cont.innerHTML = '';
+  cont.appendChild(div);
+}
+
+function copiar(elId) {
+  navigator.clipboard.writeText(document.getElementById(elId).textContent)
+    .then(() => toast('Link copiado!', 'ok'));
+}
+
+// ── Carregar formularios ──────────────────────────────────────
+async function carregarFormularios() {
+  const cont = document.getElementById('lista-forms');
+  cont.innerHTML = '<div class="vazio">Carregando...</div>';
+  try {
+    const snap = await db.ref('formularios').once('value');
+    const dados = snap.val();
+    if (!dados) { cont.innerHTML = '<div class="vazio">Nenhum formulario criado ainda.</div>'; return; }
+
+    const itens = Object.values(dados).sort((a,b) => b.criadoEm > a.criadoEm ? 1 : -1);
+    cont.innerHTML = itens.map(f => {
+      const link = `${BASE_URL}?id=${f.id}`;
+      const badge = f.status === 'respondido'
+        ? '<span class="status-badge status-respondido">Respondido</span>'
+        : '<span class="status-badge status-aguardando">Aguardando resposta</span>';
+      return `
+        <div class="form-item">
+          <div class="info">
+            <h3>${f.turma} – ${f.bimestre}º Bim / ${f.ano}</h3>
+            <p>${f.professora} · ${f.alunos?.length||0} alunos · ${fmtData(f.criadoEm)}</p>
+            ${badge}
+            <div class="link-box" style="max-width:420px;">
+              <span id="lnk-${f.id}">${link}</span>
+              <button class="btn-copy" onclick="copiar('lnk-${f.id}')">Copiar</button>
+            </div>
+          </div>
+          <div class="acoes">
+            ${f.status==='respondido'
+              ? `<button class="btn-primary" style="font-size:12px;padding:7px 14px;" onclick="verRespostas('${f.id}')">Ver respostas</button>`
+              : ''}
+            <button class="btn-danger" onclick="excluir('${f.id}')">Excluir</button>
+          </div>
+        </div>`;
+    }).join('');
+  } catch(e) {
+    cont.innerHTML = `<div class="vazio">Erro: ${e.message}</div>`;
+  }
+}
+
+async function excluir(id) {
+  if (!confirm('Excluir este formulario?')) return;
+  await db.ref('formularios/'+id).remove();
+  toast('Excluido', 'ok');
+  carregarFormularios();
+}
+
+// ── Ver respostas ─────────────────────────────────────────────
+const lbL = { leitor_sem_fluencia:'Sem Fluencia', leitor_palavras:'Palavras', nao_informado:'Nao inf.', leitor_fluencia:'Com Fluencia', leitor_frase:'Frase', leitor_silabas:'Silabas', nao_leitor:'Nao leitor' };
+const lbE = { pre_silabico:'Pre-Sil.', silabico:'Silabico', silabico_alfabetico:'Sil-Alfa.', alfabetico:'Alfabetico', ortografico:'Ortografico', nao_informado:'Nao inf.' };
+const clL = { leitor_fluencia:'pv', leitor_sem_fluencia:'pa', leitor_frase:'pa', leitor_palavras:'pl', leitor_silabas:'pl', nao_leitor:'pr', nao_informado:'pc' };
+const clE = { ortografico:'pv', alfabetico:'pv', silabico_alfabetico:'pa', silabico:'pl', pre_silabico:'pr', nao_informado:'pc' };
+
+async function verRespostas(id) {
+  const snap = await db.ref('formularios/'+id).once('value');
+  const f = snap.val();
+  if (!f?.resposta) { toast('Sem resposta ainda', 'err'); return; }
+  respostasAtuais = f;
+  document.getElementById('modal-titulo').textContent = f.turma + ' – ' + f.professora;
+  const r = f.resposta;
+  const rows = (f.alunos||[]).map((nome, i) => {
+    const d = r.alunos?.[i] || {};
+    return `<tr>
+      <td>${nome}</td>
+      <td style="text-align:center">${d.faltas??0}</td>
+      <td style="text-align:center">${d.pct??0}%</td>
+      <td><span class="pill ${clL[d.leitura]||'pc'}">${lbL[d.leitura]||'–'}</span></td>
+      <td><span class="pill ${clE[d.escrita]||'pc'}">${lbE[d.escrita]||'–'}</span></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('modal-corpo').innerHTML = `
+    <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Enviado em: ${fmtData(r.enviadoEm)} · % Faltas turma: ${r.faltasTurma??0}%</p>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Nome</th><th>Faltas</th><th>%</th><th>Leitura</th><th>Escrita</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  document.getElementById('modal-resp').classList.add('show');
+}
+
+function fecharModalResp() { document.getElementById('modal-resp').classList.remove('show'); }
+
+function exportarCSV() {
+  if (!respostasAtuais) return;
+  const f = respostasAtuais, r = f.resposta;
+  const cab = ['Nome','Faltas','% Faltas','Leitura','Escrita'];
+  const linhas = (f.alunos||[]).map((nome,i) => {
+    const d = r.alunos?.[i]||{};
+    return [nome, d.faltas??0, d.pct??0, lbL[d.leitura]||'', lbE[d.escrita]||'']
+      .map(v => `"${String(v).replace(/"/g,'""')}"`).join(';');
+  });
+  const csv = '\uFEFF' + [cab.join(';'), ...linhas].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  a.download = 'instrumental_' + f.turma.replace(/\s+/g,'_') + '.csv';
+  a.click();
+}
+
+// ── Utils ─────────────────────────────────────────────────────
+function fmtData(iso) {
+  if (!iso) return '–';
+  const d = new Date(iso);
+  return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+
+function toast(msg, tipo='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + tipo;
+  setTimeout(() => t.className = 'toast', 3000);
+}
+</script>
+</body>
+</html>
